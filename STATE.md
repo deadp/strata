@@ -5,6 +5,7 @@ Strata is an offline, stdlib-only forensic image examiner that opens evidence re
 This fork (deadp/strata) is where Joshua's changes are written before they go to upstream switch-nz/strata as PRs.
 
 ## Now
+- Fork PR #16 (branch queue/q1295, STATE.md only) was opened and merged on 29-11-2026 (19d314b); it recorded the 0.9.1 sync, #188 and #189. No other fork PR is open.
 - Fork last synced with upstream on 26-11-2026 (PR #15, merge of switch-nz:main into main, 0.9.1); the earlier sync was 30-10-2026. Main has upstream's 0.9.1 release (14-11-2026, #190), which includes #188 (evidence and case-file text escaped in the interface, served with a Content-Security-Policy) and #189 (CI Python 3.8/3.9 jobs on ubuntu-24.04), on top of 0.9.0 (03-10-2026), #185 (volume keys, 25-10-2026) and #187 (hostile-input bounds, 29-10-2026). The only merge conflict was CHANGELOG.md; the fork's keyed audit log entry (#11) stays under Unreleased. Ahead/behind counts were not checked because upstream could not be fetched from the runner.
 - 21-10-2026 security audit fixes landed on the fork (#5, #6, #7), each also intended as its own upstream PR:
   - #5: unlocked BitLocker/LUKS volume keys are no longer written to the case file. The `volume_keys` table and save/get/forget_volume_key are gone, unlocked state is session memory only, and opening a case drops any legacy `volume_keys` table.
@@ -33,6 +34,6 @@ This fork (deadp/strata) is where Joshua's changes are written before they go to
 - 26-10-2026: The LUKS2 reader follows the on-disk spec (key_size in bytes, keyslot IV from 0, 512-byte data IV units), and the synthetic test builder must not share wrong assumptions with the reader.
 
 ## Next action
-`Finish the open roadmap item "LUKS2 with Argon2 against real cryptsetup images" (docs/ROADMAP.md): the reader is built and fixed (#9), so run tests/fixtures/luks/make_fixtures.sh with real cryptsetup, check Strata unlocks the resulting images, and tick the item only if it does. Open the PR on the fork first.`
+`Finish the open roadmap item "LUKS2 with Argon2 against real cryptsetup images" (docs/ROADMAP.md): the reader is built and fixed (#9), so run tests/fixtures/luks/make_fixtures.sh with real cryptsetup, check Strata unlocks the resulting images, and tick the item only if it does. Open a new PR on the fork first (the previous one, #16, is already merged).`
 
-Last updated: 27-11-2026
+Last updated: 03-12-2026
