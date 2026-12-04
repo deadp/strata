@@ -5,6 +5,8 @@ imagebuild_luks.  Argon2 correctness itself is pinned by the RFC 9106
 section 5 test vectors."""
 
 import hashlib
+import json
+import lzma
 import os
 import sys
 import unittest
@@ -185,6 +187,58 @@ class Luks2SpecFacts(unittest.TestCase):
                          plain[4096:8192])
         self.assertEqual(vol.read(4096, 100), plain[4096:4196])
         self.assertEqual(vol.read(4000, 300), plain[4000:4300])
+
+
+FIXDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                      "fixtures", "luks")
+EXPECTED = os.path.join(FIXDIR, "expected.json")
+FIXTURES = {
+    "luks2-argon2id-4k.img.xz": {"strata-fixture-1": 0},
+    "luks2-argon2i-512.img.xz": {"strata-fixture-1": 0,
+                                 "strata-fixture-2": 1},
+}
+HAVE_FIXTURES = os.path.exists(EXPECTED) and all(
+    os.path.exists(os.path.join(FIXDIR, n)) for n in FIXTURES)
+
+
+@unittest.skipUnless(HAVE_FIXTURES, "real-cryptsetup fixtures not committed")
+class RealCryptsetupFixtures(unittest.TestCase):
+    """Images made by the real cryptsetup (tests/fixtures/luks/README.md)."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(EXPECTED) as f:
+            cls.expected = json.load(f)
+
+    def open(self, name):
+        with open(os.path.join(FIXDIR, name), "rb") as f:
+            blob = lzma.decompress(f.read())
+        return Luks(MemSource(blob), len(blob))
+
+    def test_unlock_each_slot_and_read_marker(self):
+        for name, slots in FIXTURES.items():
+            want = self.expected["images"][name]["volume_key_hex"]
+            for pw, slot in slots.items():
+                with self.subTest(image=name, slot=slot):
+                    vol = self.open(name)
+                    res = vol.unlock(pw)
+                    self.assertTrue(res["unlocked"])
+                    self.assertEqual(res["slot"], slot)
+                    self.assertTrue(res["verified"])
+                    self.assertEqual(vol.master_key.hex(), want)
+                    self.assertEqual(vol.read(0, 24),
+                                     b"STRATA-FIXTURE sector 0")
+                    marker = b"STRATA-FIXTURE sector 200"
+                    self.assertEqual(vol.read(200 * 512, len(marker)),
+                                     marker)
+
+    def test_wrong_passphrase_refused(self):
+        for name in FIXTURES:
+            with self.subTest(image=name):
+                vol = self.open(name)
+                self.assertFalse(vol.unlock("strata-fixture-wrong")
+                                 ["unlocked"])
+                self.assertIsNone(vol.master_key)
 
 
 class Luks1Regression(unittest.TestCase):
